@@ -641,9 +641,9 @@ display:grid;place-items:center;font-size:11px;font-weight:800;transform:rotate(
 <main>
 <section class="leaf front" id="front">
 <div class="reel" aria-label="哆啦A梦高清动画影像">
-<video class="reel-video" autoplay muted loop playsinline preload="auto"
+<video class="reel-video" autoplay muted loop playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" x5-video-player-fullscreen="false" preload="auto" poster="assets/hero-poster.webp"
 aria-hidden="true">
-<source src="assets/hero.mp4?v=characters-only" type="video/mp4" />
+<source src="assets/hero.mp4" type="video/mp4" />
 </video>
 <div class="reel-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><b></b><b></b><b></b></div>
 <div class="xmas-snow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -1083,10 +1083,24 @@ runDoor('#archive');
 (function(){
 var v=document.querySelector('.reel-video');
 if(!v)return;
+v.muted=true;
+v.setAttribute('muted','');
 if(reduce){v.pause();return;}
+var tries=0,timer=null;
 var play=function(){var p=v.play();if(p&&p.catch)p.catch(function(){});};
+var retry=function(){
+if(v.readyState>=2&&!v.paused)return;
+if(v.readyState>=2)play();
+if(tries++<12){clearTimeout(timer);timer=setTimeout(retry,400);}
+};
 play();
 v.addEventListener('canplay',play,{once:true});
+v.addEventListener('loadedmetadata',play,{once:true});
+v.addEventListener('error',function(){clearTimeout(timer);},{once:true});
+timer=setTimeout(retry,400);
+document.addEventListener('WeixinJSBridgeReady',function(){v.muted=true;play();},{once:true});
+if(window.WeixinJSBridge)play();
+document.addEventListener('touchstart',function(){v.muted=true;play();},{once:true,passive:true});
 })();
 var burger=$('burger'),nav=$('navLinks');
 if(burger)burger.addEventListener('click',function(){var o=nav.classList.toggle('open');burger.setAttribute('aria-expanded',String(o));burger.textContent=o?'✕':'☰';});
