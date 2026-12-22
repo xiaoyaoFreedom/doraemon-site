@@ -643,7 +643,7 @@ display:grid;place-items:center;font-size:11px;font-weight:800;transform:rotate(
 <div class="reel" aria-label="哆啦A梦高清动画影像">
 <video class="reel-video" autoplay muted loop playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" x5-video-player-fullscreen="false" preload="auto" poster="assets/hero-poster.webp"
 aria-hidden="true">
-<source src="assets/hero.mp4" type="video/mp4" />
+<source data-src="assets/hero.mp4" type="video/mp4" />
 </video>
 <div class="reel-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><b></b><b></b><b></b></div>
 <div class="xmas-snow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -1083,11 +1083,27 @@ runDoor('#archive');
 (function(){
 var v=document.querySelector('.reel-video');
 if(!v)return;
-v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');
+var ua=navigator.userAgent||'';
+var isWechat=/MicroMessenger/i.test(ua);
+var isAndroid=/Android/i.test(ua);
+var isMobileWebview=isWechat||isAndroid||/QQ\/|Weibo|UCBrowser|MQQBrowser/i.test(ua);
+var swapped=false;
+var swapToGif=function(){
+if(swapped)return;swapped=true;
+var img=document.createElement('img');
+img.className='reel-video';img.src='assets/hero-loop.webp';
+img.setAttribute('aria-hidden','true');img.alt='';
+v.parentNode.insertBefore(img,v);
+v.style.display='none';try{v.pause();}catch(e){}
+};
 if(reduce){v.pause();return;}
+if(isMobileWebview){swapToGif();return;}
+var src=v.querySelector('source');
+if(src&&src.dataset.src){src.src=src.dataset.src;v.load();}
+v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');
 var started=false;
 var attempt=function(){
-if(started)return;
+if(started||swapped)return;
 if(!v.paused&&v.readyState>=2){started=true;return;}
 var p;try{p=v.play();}catch(e){return;}
 if(p&&p.then)p.then(function(){started=true;}).catch(function(){});
@@ -1103,10 +1119,8 @@ if(window.WeixinJSBridge)wxArm();
 else document.addEventListener('WeixinJSBridgeReady',wxArm,{once:true});
 v.addEventListener('loadeddata',function(){attempt();},{once:true});
 v.addEventListener('canplay',function(){attempt();},{once:true});
-var onGesture=function(){v.muted=true;attempt();};
-document.addEventListener('touchstart',onGesture,{once:true,passive:true});
-document.addEventListener('click',onGesture,{once:true});
-document.addEventListener('visibilitychange',function(){if(!document.hidden)attempt();});
+v.addEventListener('playing',function(){started=true;},{once:true});
+setTimeout(function(){if(!started&&!swapped)swapToGif();},3500);
 })();
 var burger=$('burger'),nav=$('navLinks');
 if(burger)burger.addEventListener('click',function(){var o=nav.classList.toggle('open');burger.setAttribute('aria-expanded',String(o));burger.textContent=o?'✕':'☰';});
