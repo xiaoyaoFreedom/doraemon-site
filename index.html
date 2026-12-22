@@ -1083,24 +1083,30 @@ runDoor('#archive');
 (function(){
 var v=document.querySelector('.reel-video');
 if(!v)return;
-v.muted=true;
-v.setAttribute('muted','');
+v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');
 if(reduce){v.pause();return;}
-var tries=0,timer=null;
-var play=function(){var p=v.play();if(p&&p.catch)p.catch(function(){});};
-var retry=function(){
-if(v.readyState>=2&&!v.paused)return;
-if(v.readyState>=2)play();
-if(tries++<12){clearTimeout(timer);timer=setTimeout(retry,400);}
+var started=false;
+var attempt=function(){
+if(started)return;
+if(!v.paused&&v.readyState>=2){started=true;return;}
+var p;try{p=v.play();}catch(e){return;}
+if(p&&p.then)p.then(function(){started=true;}).catch(function(){});
+else if(!v.paused)started=true;
 };
-play();
-v.addEventListener('canplay',play,{once:true});
-v.addEventListener('loadedmetadata',play,{once:true});
-v.addEventListener('error',function(){clearTimeout(timer);},{once:true});
-timer=setTimeout(retry,400);
-document.addEventListener('WeixinJSBridgeReady',function(){v.muted=true;play();},{once:true});
-if(window.WeixinJSBridge)play();
-document.addEventListener('touchstart',function(){v.muted=true;play();},{once:true,passive:true});
+var wxArm=function(){
+attempt();
+if(window.WeixinJSBridge&&window.WeixinJSBridge.invoke){
+try{window.WeixinJSBridge.invoke('getNetworkType',{},function(){attempt();});}catch(e){}
+}
+};
+if(window.WeixinJSBridge)wxArm();
+else document.addEventListener('WeixinJSBridgeReady',wxArm,{once:true});
+v.addEventListener('loadeddata',function(){attempt();},{once:true});
+v.addEventListener('canplay',function(){attempt();},{once:true});
+var onGesture=function(){v.muted=true;attempt();};
+document.addEventListener('touchstart',onGesture,{once:true,passive:true});
+document.addEventListener('click',onGesture,{once:true});
+document.addEventListener('visibilitychange',function(){if(!document.hidden)attempt();});
 })();
 var burger=$('burger'),nav=$('navLinks');
 if(burger)burger.addEventListener('click',function(){var o=nav.classList.toggle('open');burger.setAttribute('aria-expanded',String(o));burger.textContent=o?'✕':'☰';});
